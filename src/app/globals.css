@@ -1,0 +1,690 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink-950: #020d1c;
+  --color-ink-900: #031934; /* brand navy */
+  --color-ink-800: #0a2444;
+  --color-ink-700: #143457;
+  --color-ink-600: #2a4a6e;
+  /* Lagoon (logo ribbon) */
+  --color-lagoon-50: #ecf8fc;
+  --color-lagoon-100: #d3f1f9;
+  --color-lagoon-200: #a6e6f5;
+  --color-lagoon-300: #5fd8f1;
+  --color-lagoon-400: #00dcf9; /* logo highlight */
+  --color-lagoon-500: #00c8ec; /* logo ribbon body */
+  --color-lagoon-600: #07aeda; /* logo shading */
+  --color-lagoon-700: #0a88ba; /* logo folds */
+  --color-lagoon-800: #0a6e99; /* actions on light — white text 5.8:1 */
+  --color-lagoon-900: #0b5276;
+  /* Gold (logo contrail) */
+  --color-gold-100: #fdf4d8;
+  --color-gold-300: #fbe08a; /* logo highlight */
+  --color-gold-500: #f5be1f; /* logo gold */
+  --color-gold-600: #e9a921; /* logo warm gold */
+  --color-gold-700: #c8800a; /* logo deep gold */
+  --color-gold-800: #a15d00; /* gold text on light — 5.2:1 */
+  /* Neutrals */
+  --color-paper: #f4f8fa; /* page background */
+  --color-sand: #f9f6ef; /* warm editorial sections (gold-tinted) */
+
+  /* Legacy names, remapped onto the new system so every existing component follows it. */
+  --color-mada-navy: #031934;
+  --color-mada-cyan: #00c8ec;
+  --color-mada-gold: #f5be1f;
+  --color-cyan-deep: #0a6e99;
+  --color-cyan-bright: #00dcf9;
+  --color-cyan-ribbon: #0a88ba;
+  --color-gold-light: #fbe08a;
+  --color-gold-deep: #a15d00;
+  --color-gold-ribbon: #c8800a;
+  --color-slate: #44586f;
+  --color-line: #d8e4ec;
+  --color-mist: #f4f8fa;
+  --color-navy-raised: #0a2444;
+  --color-navy-deep: #020d1c;
+  --color-slate-light: #a8bccd;
+
+  --color-steel: #0a6e99; /* primary buttons, selected states — white text 5.8:1 */
+  --color-steel-hover: #0b5276;
+  --color-card: #edf5f9; /* soft card surface — navy text 16:1 */
+  --color-card-line: #d3e5ee;
+  --color-aqua-ink: #06344d; /* text on lagoon-500 buttons — 6.1:1 */
+
+  --font-sans: var(--font-montserrat), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-plex-arabic), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: clamp(3.25rem, 9vw, 9.5rem);
+  --text-display--line-height: 0.92;
+  --text-title: clamp(2.25rem, 5.2vw, 5rem);
+  --text-title--line-height: 1;
+  --text-lede: clamp(1.125rem, 1.6vw, 1.5rem);
+  --text-lede--line-height: 1.55;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --container-page: 88rem;
+}
+
+:root {
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --header-h: 4.5rem;
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+
+html:lang(ar) {
+  --font-sans: var(--font-plex-arabic), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-mada-navy);
+  font-family: var(--font-sans);
+  font-feature-settings: 'kern', 'liga';
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Arabic: generous line-height, no letter-spacing (it breaks joining). */
+:lang(ar) body,
+[lang='ar'] {
+  letter-spacing: 0 !important;
+}
+:lang(ar) .tracking-tight,
+:lang(ar) .tracking-tighter,
+:lang(ar) .tracking-wide,
+:lang(ar) .tracking-widest {
+  letter-spacing: 0 !important;
+}
+:lang(ar) .leading-display {
+  line-height: 1.15;
+}
+
+@layer base {
+  /* Long Arabic copy reads best with a taller line and no justification. */
+  :lang(ar) p { line-height: 1.95; text-align: start; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+::selection {
+  background: var(--color-mada-cyan);
+  color: var(--color-mada-navy);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-mada-cyan);
+  outline-offset: 3px;
+}
+
+/* Grid items must be allowed to shrink below their content's min-width (wide tables
+   live in their own overflow-x containers); prevents mobile layout blowouts. */
+.grid > * {
+  min-width: 0;
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: var(--container-page);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Eyebrow / meta label: small, spaced caps in Latin; plain in Arabic. */
+  .meta {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  :lang(ar) .meta {
+    font-size: 0.85rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .num {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Type scale ──────────────────────────────────────────────────────────
+     One display face for all three languages: Montserrat (Latin, French accents) paired with IBM Plex
+     Sans Arabic — the two faces of the logo. Latin display is set tight; Arabic is never tracked and
+     gets a taller line so ascenders/descenders (ل، ك، ي) never collide. */
+  .display-xl {
+    font-size: clamp(3rem, 8.4vw, 8.75rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+  .display-l {
+    font-size: clamp(2.4rem, 5.6vw, 5.25rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.028em;
+  }
+  .display-m {
+    font-size: clamp(2rem, 4.2vw, 3.6rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+  }
+  :lang(ar) .display-xl { font-size: clamp(2.6rem, 7vw, 7rem); line-height: 1.2; font-weight: 700; }
+  :lang(ar) .display-l { font-size: clamp(2.1rem, 4.8vw, 4.4rem); line-height: 1.28; font-weight: 700; }
+  :lang(ar) .display-m { font-size: clamp(1.8rem, 3.6vw, 3rem); line-height: 1.35; font-weight: 700; }
+  /* French runs ~15% longer than English: let display lines wrap a touch smaller. */
+  :lang(fr) .display-xl { font-size: clamp(2.6rem, 7.4vw, 7.75rem); }
+  :lang(fr) .display-l { font-size: clamp(2.2rem, 5vw, 4.75rem); }
+
+  .lede {
+    font-size: clamp(1.02rem, 1.25vw, 1.2rem);
+    line-height: 1.75;
+  }
+  :lang(ar) .lede { line-height: 2; }
+
+  .horizon {
+    height: 1px;
+    background: currentColor;
+    opacity: 0.18;
+  }
+
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 100% 100%;
+    transition: background-size 0.5s var(--ease-out-expo);
+  }
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 1px;
+    background-position: 0 100%;
+  }
+  [dir='rtl'] .link-underline {
+    background-position: 0 100%;
+  }
+  [dir='rtl'] .link-underline:hover {
+    background-position: 100% 100%;
+  }
+
+  /* Pending/placeholder content is always visibly marked. */
+  .pending {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    border: 1px dashed currentColor;
+    padding: 0.15em 0.6em;
+    font-size: 0.8em;
+    opacity: 0.75;
+  }
+
+  .field {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+    padding: 0.85rem 0 0.7rem;
+    font-size: 1rem;
+    border-radius: 0;
+    transition: border-color 0.3s;
+  }
+  .field:focus {
+    outline: none;
+    border-bottom-color: var(--color-mada-cyan);
+  }
+  .field[aria-invalid='true'] {
+    border-bottom-color: var(--color-gold-700);
+    border-bottom-width: 2px;
+  }
+  select.field {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  [dir='rtl'] select.field {
+    background-position: 10px 55%, 5px 55%;
+  }
+  .field option {
+    color: var(--color-mada-navy);
+  }
+}
+
+/* Motion: everything respects reduced-motion. JS animations check the same query. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Content is never hidden while waiting for JavaScript. Scroll reveals (components/ui/Reveal) only
+   animate elements that start below the fold, so nothing visible on first paint ever disappears. */
+
+/* First-paint entrance for hero text: pure CSS, starts with the first frame (no hydration wait).
+   It starts at a near-zero (not zero) opacity so the browser still counts the text as painted for LCP. */
+@keyframes rise-in {
+  from { opacity: 0.01; transform: translate3d(0, 1.1rem, 0); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in {
+  animation: rise-in 0.8s var(--ease-out-expo) both;
+  animation-delay: calc(var(--rise-order, 0) * 90ms);
+}
+
+/* Slow drift for hero photography and its light (decorative only). */
+@keyframes hero-drift {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+@keyframes hero-light {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+.hero-drift { animation: hero-drift 2.4s var(--ease-out-expo) both; }
+.hero-light { animation: hero-light 9s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .hero-drift,
+  .hero-light {
+    animation: none !important;
+  }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-ring {
+  animation: pulse-ring 2.4s var(--ease-out-expo) infinite;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+[dir='rtl'] .marquee-track { animation-direction: reverse; }
+
+/* ── Horizon page transition ─────────────────────────────────────────────────
+   Plays only on client-side navigations (html[data-nav] is set by NavigationMarker on the first
+   internal link click), never on the first load, so it can never delay the initial content. */
+.horizon-curtain {
+  display: none;
+}
+html[data-nav] .horizon-curtain:not([data-done]) {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+.horizon-curtain__top,
+.horizon-curtain__bottom {
+  position: absolute;
+  inset-inline: 0;
+  height: 50.5%;
+  background: var(--color-mada-navy);
+  animation: curtain-open 0.7s cubic-bezier(0.76, 0, 0.24, 1) 0.18s both;
+}
+.horizon-curtain__top { top: 0; --dir: -100%; }
+.horizon-curtain__bottom { bottom: 0; --dir: 100%; }
+.horizon-curtain__line {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--color-mada-gold);
+  transform-origin: center;
+  animation: curtain-line 0.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes curtain-open {
+  to { transform: translateY(var(--dir)); visibility: hidden; }
+}
+@keyframes curtain-line {
+  0% { transform: scaleX(0); opacity: 1; }
+  45% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav] .horizon-curtain { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mada-scene {
+    scroll-snap-align: start;
+  }
+  /* Reduced path uses a plain scroll container — snap per scene */
+  .mada-stage-reduced {
+    scroll-snap-type: y mandatory;
+  }
+}
+
+/* ── First-visit intro (IntroGate) ───────────────────────────────────────────
+   Hidden unless the <head> script marked this load as eligible. The failsafe fades it
+   out after 8s even if JavaScript never runs, so it can never block the page. */
+.mada-intro {
+  display: none;
+}
+html[data-intro] .mada-intro {
+  display: grid;
+  animation: mada-intro-failsafe 0.5s ease-out 8s forwards;
+}
+@keyframes mada-intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+
+/* Print: a proposed program prints on its own, without site chrome. */
+@media print {
+  header,
+  footer,
+  .no-print,
+  #wa-sheet,
+  [aria-controls='wa-sheet'],
+  .horizon-curtain {
+    display: none !important;
+  }
+  body,
+  main {
+    background: #fff !important;
+  }
+  .program-sheet section,
+  .program-sheet header {
+    break-inside: avoid;
+  }
+  .program-sheet header {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+
+/* ── Public-site palette discipline (the Admin Dashboard keeps its own tokens).
+   Neutrals are not separate colours: each is brand navy or lagoon mixed with white. Shadows are cast in
+   brand navy, never in the default black (explicit shadow colour utilities still take precedence). */
+.site {
+  --color-slate: color-mix(in srgb, #031934 76%, #fff); /* navy tint: body text on light, 7.9:1 */
+  --color-line: color-mix(in srgb, #0b5276 15%, #fff);
+  --color-slate-light: color-mix(in srgb, #0b5276 38%, #fff);
+  --color-card: color-mix(in srgb, #0b5276 7%, #fff);
+  --color-card-line: color-mix(in srgb, #0b5276 17%, #fff);
+  --color-aqua-ink: color-mix(in srgb, #031934 55%, #0b5276);
+}
+@layer base {
+  .site :is(.shadow-xs, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) { --tw-shadow-color: rgb(3 25 52 / 0.1); }
+  .site .shadow-2xl { --tw-shadow-color: rgb(3 25 52 / 0.25); }
+}
+
+/* ── Closing scene: a light, calm stage, distinct from the navy footer. */
+.closing-stage {
+  background-color: var(--color-sand);
+  background-image:
+    radial-gradient(60% 70% at 50% 0%, color-mix(in srgb, #fff 70%, transparent), transparent 70%),
+    radial-gradient(45% 55% at 12% 100%, color-mix(in srgb, var(--color-lagoon-100) 55%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 90% 85%, color-mix(in srgb, var(--color-gold-100) 75%, transparent), transparent 70%);
+}
+.closing-title {
+  font-size: clamp(2.4rem, 5.4vw, 4.9rem);
+  font-weight: 300;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: var(--color-ink-900);
+}
+:lang(ar) .closing-title { font-size: clamp(2.1rem, 4.6vw, 4.1rem); font-weight: 400; line-height: 1.38; letter-spacing: 0; }
+:lang(fr) .closing-title { font-size: clamp(2.2rem, 4.8vw, 4.4rem); }
+.closing-wa {
+  box-shadow: 0 16px 32px -18px color-mix(in srgb, var(--color-ink-900) 60%, transparent);
+  transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s var(--ease-out-expo), background-color 0.3s;
+}
+.closing-wa:hover, .closing-wa:focus-visible { transform: translateY(-2px); box-shadow: 0 22px 40px -18px color-mix(in srgb, var(--color-lagoon-700) 70%, transparent); }
+.closing-wa:active { transform: translateY(0) scale(0.98); }
+
+
+/* ── "Build your trip" (src/components/ui/BuildTripLink.tsx). Calm outline pill: navy, white and logo gold. */
+.trip-cta {
+  transition: border-color 0.35s, background-color 0.35s, color 0.35s, transform 0.35s var(--ease-out-expo);
+}
+.trip-cta-dark { border-color: color-mix(in srgb, #fff 28%, transparent); color: #fff; background: color-mix(in srgb, #fff 4%, transparent); }
+.trip-cta-dark .trip-cta-icon { color: var(--color-gold-300); }
+.trip-cta-dark:hover,
+.trip-cta-dark:focus-visible,
+.trip-cta-dark[aria-current='page'] { border-color: color-mix(in srgb, var(--color-gold-300) 70%, transparent); background: color-mix(in srgb, #fff 8%, transparent); }
+.trip-cta-light { border-color: color-mix(in srgb, var(--color-ink-900) 18%, transparent); color: var(--color-ink-900); background: #fff; }
+.trip-cta-light .trip-cta-icon { color: var(--color-gold-700); }
+.trip-cta-light:hover,
+.trip-cta-light:focus-visible { border-color: var(--color-gold-600); background: color-mix(in srgb, var(--color-gold-100) 55%, #fff); }
+.trip-cta:active { transform: scale(0.98); }
+.trip-cta-arrow { opacity: 0.7; transition: transform 0.4s var(--ease-out-expo), opacity 0.3s; }
+.trip-cta:hover .trip-cta-arrow,
+.trip-cta:focus-visible .trip-cta-arrow { opacity: 1; transform: translateX(3px); }
+[dir='rtl'] .trip-cta:hover .trip-cta-arrow,
+[dir='rtl'] .trip-cta:focus-visible .trip-cta-arrow { transform: translateX(-3px); }
+.trip-cta:hover .route-path,
+.trip-cta:focus-visible .route-path {
+  stroke-dasharray: 1;
+  animation: route-draw 0.8s var(--ease-out-expo) both;
+}
+@keyframes route-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── Floating WhatsApp button (src/components/layout/WhatsAppDock.tsx). Logo lagoon and navy only.
+   A heartbeat of light: a soft lagoon glow swells out of the button and fades (two beats, then a rest),
+   while the button itself gives the gentlest matching pulse. CSS only; still under reduced motion. */
+.wa-fab {
+  background: radial-gradient(circle at 30% 25%, var(--color-lagoon-300), var(--color-lagoon-500) 55%, var(--color-lagoon-700));
+  box-shadow:
+    0 14px 30px -12px color-mix(in srgb, var(--color-ink-900) 65%, transparent),
+    0 0 0 0 color-mix(in srgb, var(--color-lagoon-400) 0%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-lagoon-100) 70%, transparent);
+  transition: transform 0.45s var(--ease-out-expo), box-shadow 0.45s var(--ease-out-expo);
+  animation: wa-beat 2.6s ease-in-out infinite;
+}
+@keyframes wa-beat {
+  0%, 34%, 100% { scale: 1; }
+  8% { scale: 1.06; }
+  16% { scale: 1; }
+  24% { scale: 1.035; }
+}
+.wa-fab:hover,
+.wa-fab:focus-visible {
+  transform: translateY(-2px);
+  box-shadow:
+    0 20px 38px -14px color-mix(in srgb, var(--color-ink-900) 70%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--color-lagoon-300) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-lagoon-100) 70%, transparent);
+}
+.wa-fab:active { transform: scale(0.95); }
+.wa-fab-icon { transition: transform 0.45s var(--ease-out-expo); }
+.wa-fab:hover .wa-fab-icon,
+.wa-fab:focus-visible .wa-fab-icon { transform: scale(1.08); }
+/* The glow: a blurred lagoon halo that expands and fades on each beat. */
+.wa-fab-pulse {
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-lagoon-400) 75%, transparent) 45%, color-mix(in srgb, var(--color-lagoon-300) 0%, transparent) 72%);
+  filter: blur(4px);
+  opacity: 0;
+  animation: wa-glow 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.wa-fab-pulse + .wa-fab-pulse { animation-delay: 0.42s; }
+@keyframes wa-glow {
+  0% { transform: scale(0.95); opacity: 0.85; }
+  45% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.wa-fab[aria-expanded='true'] { animation: none; }
+.wa-fab-pulse.wa-still { animation: none; opacity: 0; }
+/* Label that slides out from the button (hover, focus, and one peek per visit). */
+.wa-fab-label {
+  opacity: 0;
+  transform: translateX(10px) scale(0.96);
+  transition: opacity 0.4s var(--ease-out-expo), transform 0.5s var(--ease-out-expo);
+}
+[dir='rtl'] .wa-fab-label { transform: translateX(-10px) scale(0.96); }
+.wa-dock:hover .wa-fab-label,
+.wa-dock:focus-within .wa-fab-label,
+.wa-dock[data-peek='true'] .wa-fab-label { opacity: 1; transform: none; }
+.wa-dock:has([aria-expanded='true']) .wa-fab-label { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-cta .route-path, .wa-fab-pulse, .wa-fab-icon, .wa-fab { animation: none !important; }
+  .wa-fab-pulse { display: none; }
+}
+/* Pages with a mobile action bar: the WhatsApp button rises above it instead of overlapping it. */
+@media (max-width: 1023px) {
+  .site:has(.mobile-action-bar) .wa-dock { bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 5rem); }
+  .site:has(.mobile-action-bar) #wa-sheet { bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 9.5rem); }
+}
+
+/* ── Internal hero light edge (src/components/motion/HeroLightEdge.tsx). Gold and the page colour only. */
+.le-glow {
+  background:
+    radial-gradient(60% 70% at 72% 100%, color-mix(in srgb, var(--color-gold-300) 22%, transparent), transparent 70%),
+    linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--le-to) 14%, transparent));
+  mix-blend-mode: screen;
+}
+[dir='rtl'] .le-glow {
+  background:
+    radial-gradient(60% 70% at 28% 100%, color-mix(in srgb, var(--color-gold-300) 22%, transparent), transparent 70%),
+    linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--le-to) 14%, transparent));
+}
+.le-line { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-gold-300) 70%, transparent)); }
+
+/* ── Brand depth gradients for navy sections (after the approved reference): deep navy easing into a lighter
+   lagoon-navy, with the faintest warmth of logo gold in the far corner. Brand tokens and their mixes only. */
+.bg-brand-depth {
+  background-color: var(--color-ink-900);
+  background-image:
+    radial-gradient(42% 60% at 100% 100%, color-mix(in srgb, var(--color-gold-500) 9%, transparent), transparent 70%),
+    radial-gradient(85% 110% at 92% 100%, color-mix(in srgb, var(--color-lagoon-900) 70%, transparent), transparent 72%),
+    linear-gradient(150deg, var(--color-ink-900) 0%, var(--color-ink-900) 32%, color-mix(in srgb, var(--color-ink-900) 55%, var(--color-lagoon-900)) 100%);
+}
+.bg-brand-depth-alt {
+  background-color: var(--color-ink-900);
+  background-image:
+    radial-gradient(80% 100% at 6% 0%, color-mix(in srgb, var(--color-lagoon-900) 62%, transparent), transparent 70%),
+    linear-gradient(315deg, var(--color-ink-950) 0%, var(--color-ink-900) 50%, color-mix(in srgb, var(--color-ink-900) 65%, var(--color-lagoon-900)) 100%);
+}
+
+/* ── Hero text action (src/components/ui/HeroActionLink.tsx): every state transitions smoothly. */
+.hero-action {
+  transition: color 0.35s ease, border-color 0.35s ease, scale 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo);
+  outline-offset: 6px;
+}
+.hero-action:hover,
+.hero-action:focus-visible { color: var(--color-lagoon-300); border-color: var(--color-lagoon-300); }
+.hero-action:active { translate: 0 1px; scale: 0.985; }
+.hero-action-arrow { display: inline-block; transition: transform 0.45s var(--ease-out-expo); }
+.hero-action:hover .hero-action-arrow,
+.hero-action:focus-visible .hero-action-arrow { transform: translateX(5px); }
+[dir='rtl'] .hero-action:hover .hero-action-arrow,
+[dir='rtl'] .hero-action:focus-visible .hero-action-arrow { transform: translateX(-5px); }
+
+/* ── Booking journey (src/components/booking/BookingJourney.tsx) */
+.journey-scene { opacity: 0; scale: 1.06; transition: opacity 0.9s ease, scale 1.6s var(--ease-out-expo); }
+.journey-scene.is-active { opacity: 1; scale: 1; }
+.journey-num {
+  font-size: clamp(5rem, 9vw, 9rem);
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, #fff 85%, transparent);
+  animation: journey-num 0.9s var(--ease-out-expo) both;
+}
+@media (max-width: 1023px) { .journey-num { font-size: 4.5rem; } }
+@keyframes journey-num { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+.journey-title {
+  font-size: clamp(1.9rem, 3.3vw, 3rem);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--color-ink-900);
+}
+:lang(ar) .journey-title { font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+@media (min-width: 1024px) {
+  .journey-step { opacity: 0.32; transition: opacity 0.6s ease; }
+  .journey-step.is-active { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-scene, .journey-num { transition: none; animation: none; }
+}
+
+/* ── Guides: editorial type and the trip invitation (src/components/guides/*) */
+.guide-cta-photo {
+  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent 92%);
+  mask-image: linear-gradient(to left, #000 35%, transparent 92%);
+  opacity: 0.9;
+}
+[dir='rtl'] .guide-cta-photo {
+  -webkit-mask-image: linear-gradient(to right, #000 35%, transparent 92%);
+  mask-image: linear-gradient(to right, #000 35%, transparent 92%);
+}
+@media (max-width: 1023px) {
+  .guide-cta-photo, [dir='rtl'] .guide-cta-photo {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 75%);
+    mask-image: linear-gradient(to bottom, transparent, #000 75%);
+    opacity: 0.35;
+  }
+}
+.guide-cta-title { font-size: clamp(2rem, 4vw, 3.6rem); font-weight: 300; line-height: 1.06; letter-spacing: -0.03em; }
+:lang(ar) .guide-cta-title { font-weight: 400; line-height: 1.38; letter-spacing: 0; }
+.guide-feature-title { font-size: clamp(2.1rem, 4.4vw, 4rem); font-weight: 300; line-height: 1.04; letter-spacing: -0.03em; }
+:lang(ar) .guide-feature-title { font-weight: 400; line-height: 1.35; letter-spacing: 0; }
+.guide-spread-title { font-size: clamp(1.7rem, 2.8vw, 2.5rem); font-weight: 300; line-height: 1.12; letter-spacing: -0.022em; }
+:lang(ar) .guide-spread-title { font-weight: 500; line-height: 1.42; letter-spacing: 0; }
+.guide-index-num {
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.25px var(--color-gold-600);
+}
+.guide-prose > p:first-of-type::first-letter {
+  float: inline-start;
+  font-size: 3.6em;
+  line-height: 0.82;
+  font-weight: 600;
+  margin-inline-end: 0.12em;
+  margin-top: 0.08em;
+  color: var(--color-lagoon-800);
+}
+:lang(ar) .guide-prose > p:first-of-type::first-letter { float: none; font-size: inherit; margin: 0; color: inherit; font-weight: inherit; }
+
+/* ── Partners */
+.partner-who-label { font-size: clamp(1.35rem, 2.4vw, 2rem); font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; transition: color 0.35s ease, translate 0.45s var(--ease-out-expo); }
+:lang(ar) .partner-who-label { font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.partner-who:hover .partner-who-label { color: var(--color-lagoon-800); translate: 6px 0; }
+[dir='rtl'] .partner-who:hover .partner-who-label { translate: -6px 0; }
+.partner-offer { transition: border-color 0.4s ease; }
+.partner-offer:hover { border-color: color-mix(in srgb, var(--color-gold-300) 60%, transparent); }
+
+/* Home hero (mobile): copy that drifts upward dissolves before it can slide under the fixed glass header. */
+@media (max-width: 767px) {
+  .hero-stage-clear {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) + 0.25rem), #000 calc(var(--header-h) + 2.25rem));
+    mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) + 0.25rem), #000 calc(var(--header-h) + 2.25rem));
+  }
+}
