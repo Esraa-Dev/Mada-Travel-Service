@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { gsap, registerGsap, prefersReducedMotion } from "@/lib/motion";
+import {
+  gsap,
+  registerGsap,
+  queueRefresh,
+  prefersReducedMotion,
+} from "@/lib/motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Observer } from "gsap/Observer";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -164,10 +169,11 @@ const copy: Record<
 };
 
 export function HomeHero({ locale }: HomeHeroProps) {
-  const rootRef = useRef<HTMLElement>(null);
+  const desktopRootRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
   const destinationTriggerRef = useRef<ScrollTrigger | null>(null);
-  const stepToRef = useRef<((index: number) => void) | null>(null);
+  const lastIndexRef = useRef<number>(0);
 
   const [activeDestination, setActiveDestination] = useState(0);
 
@@ -178,39 +184,76 @@ export function HomeHero({ locale }: HomeHeroProps) {
     ? { fontFamily: "var(--font-plex-arabic)" }
     : undefined;
 
+  useEffect(() => {
+    destinations.forEach((destination) => {
+      const img = new window.Image();
+      img.decoding = "async";
+      img.src = destination.image;
+    });
+  }, []);
+
   const goToDestination = (index: number) => {
-    const trigger = destinationTriggerRef.current;
+    const clamped = Math.max(0, Math.min(destinations.length - 1, index));
+    setActiveDestination(clamped);
 
-    if (!trigger) return;
-
-    if (stepToRef.current) {
-      stepToRef.current(index);
+    if (window.innerWidth < 768) {
+      const track = mobileTrackRef.current;
+      if (track) {
+        const slideWidth = track.clientWidth;
+        const targetLeft = isArabic
+          ? -clamped * slideWidth
+          : clamped * slideWidth;
+        track.scrollTo({
+          left: targetLeft,
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
+      }
       return;
     }
 
-    const target = trigger.labelToScroll(`destination-${index}`);
+    const trigger = destinationTriggerRef.current;
+    if (!trigger) return;
 
+    const target = trigger.labelToScroll(`destination-${clamped}`);
     window.scrollTo({
       top: target,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
   };
 
+  const handleMobileScroll = () => {
+    const track = mobileTrackRef.current;
+    if (!track || track.clientWidth === 0) return;
+
+    const rawOffset = isArabic ? Math.abs(track.scrollLeft) : track.scrollLeft;
+    const nextIndex = Math.max(
+      0,
+      Math.min(
+        destinations.length - 1,
+        Math.round(rawOffset / track.clientWidth)
+      )
+    );
+
+    if (nextIndex !== activeDestination) {
+      setActiveDestination(nextIndex);
+    }
+  };
+
   useEffect(() => {
-    const root = rootRef.current;
+    const root = desktopRootRef.current;
     if (!root) return;
+
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    if (!isDesktop) return;
 
     registerGsap();
     gsap.registerPlugin(ScrollTrigger, Observer, ScrollToPlugin);
     ScrollTrigger.config({ ignoreMobileResize: true });
 
-    const touchMode =
-      window.matchMedia("(pointer: coarse)").matches && !prefersReducedMotion();
     const motion = !prefersReducedMotion();
 
     const context = gsap.context(() => {
       const scenes = gsap.utils.toArray<HTMLElement>(".destination-scene");
-
       if (scenes.length < 2) return;
 
       const images = scenes
@@ -225,45 +268,32 @@ export function HomeHero({ locale }: HomeHeroProps) {
         return;
       }
 
-      const syncScenesToIndex = (targetIndex: number) => {
+      const applyActiveScene = (targetIndex: number) => {
+        if (lastIndexRef.current === targetIndex) return;
+        lastIndexRef.current = targetIndex;
+
         scenes.forEach((scene, idx) => {
           const isTarget = idx === targetIndex;
           gsap.set(scene, {
             opacity: isTarget ? 1 : 0,
             visibility: isTarget ? "visible" : "hidden",
             zIndex: isTarget ? 2 : 0,
+            pointerEvents: isTarget ? "auto" : "none",
           });
         });
+
+        setActiveDestination(targetIndex);
       };
 
+      lastIndexRef.current = -1;
       gsap.set(scenes, {
         opacity: 0,
         visibility: "hidden",
         zIndex: 0,
+        pointerEvents: "none",
         clearProps: "clipPath",
       });
-
-      gsap.set(scenes[0], {
-        opacity: 1,
-        visibility: "visible",
-        zIndex: 2,
-      });
-
-      gsap.set(images, { scale: 1, yPercent: 0 });
-      gsap.set(images[0], { scale: 1, yPercent: 0 });
-      gsap.set(
-        scenes.map((scene) => scene.querySelector(".scene-texture")).filter(Boolean),
-        { yPercent: 0, xPercent: 0, opacity: 0.08 }
-      );
-      gsap.set(
-        scenes.map((scene) => scene.querySelector(".scene-bg-wash")).filter(Boolean),
-        { opacity: 0.18 }
-      );
-      gsap.set(
-        scenes.map((scene) => scene.querySelector(".scene-bg-spotlight")).filter(Boolean),
-        { opacity: 0.22, xPercent: 0, yPercent: 0, scale: 1 }
-      );
-      gsap.set(root.querySelectorAll("[data-depth]"), { y: 0 });
+      applyActiveScene(0);
 
       const total = scenes.length - 1;
 
@@ -275,10 +305,9 @@ export function HomeHero({ locale }: HomeHeroProps) {
           pinSpacing: true,
           start: "top top",
           end: () => `+=${root.offsetHeight * total}`,
-          scrub: touchMode ? 0.2 : 0.2,
-          anticipatePin: touchMode ? 0 : 1,
+          scrub: 0.15,
+          anticipatePin: 1,
           invalidateOnRefresh: true,
-
           onRefresh: (self) => {
             const idx =
               self.progress <= 0.001
@@ -287,247 +316,36 @@ export function HomeHero({ locale }: HomeHeroProps) {
                     scenes.length - 1,
                     Math.max(0, Math.round(self.progress * total))
                   );
-            syncScenesToIndex(idx);
-            setActiveDestination(idx);
+            applyActiveScene(idx);
           },
-
           onUpdate: (self) => {
             const nextIndex = Math.min(
               scenes.length - 1,
               Math.max(0, Math.round(self.progress * total))
             );
-
-            syncScenesToIndex(nextIndex);
-            setActiveDestination((current) =>
-              current === nextIndex ? current : nextIndex
-            );
+            applyActiveScene(nextIndex);
           },
-
-          snap:
-            !motion || touchMode
-              ? undefined
-              : {
-                  snapTo: (value) => {
-                    if (total <= 0) return 0;
-                    const nearestIndex = Math.round(value * total);
-                    return nearestIndex / total;
-                  },
-                  directional: false,
-                  duration: {
-                    min: 0.2,
-                    max: 0.35,
-                  },
-                  delay: 0,
-                  ease: "power2.out",
+          snap: !motion
+            ? undefined
+            : {
+                snapTo: (value) => {
+                  if (total <= 0) return 0;
+                  const nearestIndex = Math.round(value * total);
+                  return nearestIndex / total;
                 },
+                directional: false,
+                duration: { min: 0.12, max: 0.25 },
+                delay: 0,
+                ease: "power2.out",
+              },
         },
       });
 
       destinationTriggerRef.current = timeline.scrollTrigger ?? null;
-
       timeline.addLabel("destination-0", 0);
 
-      if (motion) {
-        timeline.to(
-          images[0],
-          {
-            scale: 1,
-            yPercent: -2.2,
-            duration: 0.85,
-            ease: "none",
-          },
-          0
-        );
-      } else {
-        gsap.set(images, { scale: 1 });
-      }
-
-      const amp = () => (window.innerWidth < 768 ? 0.6 : 1);
-      const layers = scenes.map((scene) =>
-        gsap.utils.toArray<HTMLElement>("[data-depth]", scene)
-      );
-      const textures = scenes.map((scene) =>
-        scene.querySelector<HTMLElement>(".scene-texture")
-      );
-      const washes = scenes.map((scene) =>
-        scene.querySelector<HTMLElement>(".scene-bg-wash")
-      );
-      const spotlights = scenes.map((scene) =>
-        scene.querySelector<HTMLElement>(".scene-bg-spotlight")
-      );
-      const depth = (el: HTMLElement) => Number(el.dataset.depth) || 0;
-
-      for (let i = 0; i < scenes.length - 1; i++) {
-        if (!motion) break;
-        timeline.to(images[i], { yPercent: -2.5, duration: 0.5, ease: "none" }, i);
-        layers[i].forEach((el) =>
-          timeline.to(
-            el,
-            { y: () => -depth(el) * 20 * amp(), duration: 0.5, ease: "none" },
-            i
-          )
-        );
-        if (textures[i]) {
-          timeline.to(
-            textures[i],
-            {
-              yPercent: -3,
-              xPercent: isArabic ? -2 : 2,
-              opacity: 0.16,
-              duration: 0.5,
-              ease: "none",
-            },
-            i
-          );
-        }
-        if (washes[i]) {
-          timeline.to(washes[i], { opacity: 0.52, duration: 0.5, ease: "none" }, i);
-        }
-        if (spotlights[i]) {
-          timeline.to(
-            spotlights[i],
-            {
-              opacity: 0.45,
-              scale: 1.18,
-              xPercent: isArabic ? -8 : 8,
-              yPercent: -6,
-              duration: 0.5,
-              ease: "none",
-            },
-            i
-          );
-        }
-      }
-
       for (let i = 1; i < scenes.length; i++) {
-        const previous = scenes[i - 1];
-        const current = scenes[i];
-        const switchPoint = i - 0.5;
-
-        timeline
-          .set(previous, { opacity: 0, visibility: "hidden", zIndex: 0 }, switchPoint)
-          .set(current, { opacity: 1, visibility: "visible", zIndex: 2 }, switchPoint);
-
-        if (motion) {
-          timeline.fromTo(
-            images[i],
-            { scale: 1.04, yPercent: 2 },
-            {
-              scale: 1,
-              yPercent: -1.2,
-              duration: 0.5,
-              ease: "none",
-            },
-            switchPoint
-          );
-
-          if (textures[i]) {
-            timeline.fromTo(
-              textures[i],
-              { yPercent: 2.5, xPercent: isArabic ? 2 : -2, opacity: 0.08 },
-              { yPercent: 0, xPercent: 0, opacity: 0.14, duration: 0.5, ease: "none" },
-              switchPoint
-            );
-          }
-
-          if (washes[i]) {
-            timeline.fromTo(
-              washes[i],
-              { opacity: 0.16 },
-              { opacity: 0.44, duration: 0.5, ease: "none" },
-              switchPoint
-            );
-          }
-
-          if (spotlights[i]) {
-            timeline.fromTo(
-              spotlights[i],
-              { opacity: 0.18, scale: 0.96, xPercent: 0, yPercent: 4 },
-              {
-                opacity: 0.42,
-                scale: 1.14,
-                xPercent: isArabic ? -6 : 6,
-                yPercent: -4,
-                duration: 0.5,
-                ease: "none",
-              },
-              switchPoint
-            );
-          }
-        } else {
-          gsap.set(images[i], { scale: 1, yPercent: 0 });
-        }
-
-        timeline.addLabel(`destination-${i}`, i);
-      }
-
-      const trigger = timeline.scrollTrigger;
-      if (touchMode && trigger) {
-        let index = 0;
-        let animating = false;
-        const last = scenes.length - 1;
-        const glide = (y: number, done?: () => void) => {
-          animating = true;
-          gsap.to(window, {
-            scrollTo: { y, autoKill: false },
-            duration: 0.7,
-            ease: "power2.inOut",
-            overwrite: true,
-            onComplete: () => {
-              animating = false;
-              done?.();
-            },
-          });
-        };
-        const stepTo = (next: number) => {
-          if (next < 0) return;
-          if (next > last) {
-            glide(trigger.end + root.offsetHeight, () => observer.disable());
-            return;
-          }
-          index = next;
-          syncScenesToIndex(next);
-          setActiveDestination(next);
-          glide(trigger.labelToScroll(`destination-${next}`));
-        };
-        const observer = Observer.create({
-          target: window,
-          type: "touch",
-          tolerance: 14,
-          preventDefault: true,
-          allowClicks: true,
-          onUp: () => !animating && stepTo(index + 1),
-          onDown: () => !animating && stepTo(index - 1),
-        });
-        const sync = () => {
-          index = Math.min(last, Math.max(0, Math.round(trigger.progress * last)));
-          syncScenesToIndex(index);
-        };
-        const engage = () => {
-          sync();
-          observer.enable();
-          const y = trigger.labelToScroll(`destination-${index}`);
-          if (Math.abs(window.scrollY - y) > 2) glide(y);
-        };
-        observer.disable();
-        ScrollTrigger.create({
-          trigger: root,
-          start: () => trigger.start,
-          end: () => trigger.end,
-          onEnter: () => !animating && engage(),
-          onEnterBack: () => !animating && engage(),
-          onLeave: () => !animating && observer.disable(),
-          onLeaveBack: () => !animating && observer.disable(),
-        });
-        if (window.scrollY <= trigger.end) {
-          sync();
-          observer.enable();
-        }
-        stepToRef.current = (target: number) => {
-          if (animating) return;
-          observer.enable();
-          stepTo(target);
-        };
+        timeline.addLabel(`destination-${i}`, i / total);
       }
 
       const wrap = wrapRef.current;
@@ -540,7 +358,7 @@ export function HomeHero({ locale }: HomeHeroProps) {
           invalidateOnRefresh: true,
         };
         gsap.to(root.querySelectorAll(".scene-image-depth"), {
-          y: () => window.innerHeight * 0.25 * amp(),
+          y: () => window.innerHeight * 0.25,
           scale: 1.025,
           ease: "none",
           scrollTrigger: exit,
@@ -549,7 +367,7 @@ export function HomeHero({ locale }: HomeHeroProps) {
           root.querySelectorAll(".scene-stage"),
           { y: 0, opacity: 1 },
           {
-            y: () => -window.innerHeight * 0.1 * amp(),
+            y: () => -window.innerHeight * 0.1,
             opacity: 0.2,
             ease: "none",
             immediateRender: false,
@@ -557,10 +375,11 @@ export function HomeHero({ locale }: HomeHeroProps) {
           }
         );
       }
+
+      queueRefresh();
     }, root);
 
     return () => {
-      stepToRef.current = null;
       destinationTriggerRef.current?.kill(true);
       destinationTriggerRef.current = null;
       context.revert();
@@ -569,23 +388,208 @@ export function HomeHero({ locale }: HomeHeroProps) {
 
   return (
     <div ref={wrapRef} className="relative w-full bg-mada-navy">
-      <section
-        ref={rootRef}
+      <h1 className="sr-only">{content.title}</h1>
+
+      <div
         dir={isArabic ? "rtl" : "ltr"}
         aria-label={content.label}
-        className="relative h-screen min-h-135 w-full overflow-hidden bg-mada-navy text-white"
+        className="relative w-full overflow-hidden bg-mada-navy text-white md:hidden"
       >
-        <h1 className="sr-only">{content.title}</h1>
+        <div
+          ref={mobileTrackRef}
+          onScroll={handleMobileScroll}
+          className="flex h-svh min-h-[580px] w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {destinations.map((destination) => {
+            const name = destination.name[locale];
+            const country = destination.country[locale];
+            const description = destination.description[locale];
 
+            return (
+              <article
+                key={destination.slug}
+                className="relative flex h-full w-full shrink-0 snap-center items-center overflow-hidden"
+              >
+                <div className="absolute inset-0">
+                  <Image
+                    src={destination.image}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="100vw"
+                    quality={90}
+                    priority
+                    loading="eager"
+                    decoding="sync"
+                    className="object-cover object-center"
+                  />
+                </div>
+
+                {/* تغميق درجة إضافية ليظهر النص الأبيض بوضوح كامل فوق الصور الفاتحة */}
+                <div className="pointer-events-none absolute inset-0 bg-mada-navy/55" />
+                <div
+                  className={`pointer-events-none absolute inset-0 ${
+                    isArabic
+                      ? "bg-linear-to-l from-mada-navy/95 via-mada-navy/70 to-mada-navy/35"
+                      : "bg-linear-to-r from-mada-navy/95 via-mada-navy/70 to-mada-navy/35"
+                  }`}
+                />
+                <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-mada-navy/45 via-transparent to-mada-navy/90" />
+
+                <div
+                  className={`relative z-10 w-full px-6 py-20 ${
+                    isArabic ? "text-right" : "text-left"
+                  }`}
+                  style={arabicFont}
+                >
+                  <div className="mb-5 flex items-center gap-3">
+                    <span
+                      className="h-px w-8 shrink-0"
+                      style={{ backgroundColor: destination.accent }}
+                    />
+                    <span
+                      dir={isArabic ? "rtl" : "ltr"}
+                      className={`text-[11px] font-medium text-white/95 ${
+                        isArabic ? "tracking-normal" : "tracking-[0.22em]"
+                      }`}
+                    >
+                      {country}
+                    </span>
+                  </div>
+
+                  <h2
+                    className={`text-white drop-shadow-sm ${
+                      isArabic
+                        ? "text-[clamp(2.2rem,9vw,3.3rem)] font-medium leading-[1.35]"
+                        : "text-4xl font-light leading-[1.18] tracking-tight sm:text-5xl"
+                    }`}
+                  >
+                    {name}
+                  </h2>
+
+                  <div
+                    className="mt-6 h-0.5 w-14"
+                    style={{ backgroundColor: destination.accent }}
+                  />
+
+                  <p
+                    className={`mt-6 max-w-md text-sm font-normal text-white/95 ${
+                      isArabic ? "leading-[2.05]" : "leading-7"
+                    }`}
+                  >
+                    {description}
+                  </p>
+
+                  <div className="mt-8">
+                    <Link
+                      href={localeHref(locale, `/destinations/${destination.slug}`)}
+                      className={`group/link inline-flex items-center gap-4 border-b border-white/50 pb-2.5 font-semibold text-white transition-colors duration-300 hover:border-mada-cyan hover:text-mada-cyan ${
+                        isArabic ? "text-sm tracking-normal" : "text-xs tracking-[0.18em]"
+                      }`}
+                    >
+                      <span>{content.explore}</span>
+                      <span
+                        className="text-base transition-transform duration-300 group-hover/link:translate-x-1"
+                        aria-hidden="true"
+                      >
+                        {isArabic ? "←" : "→"}
+                      </span>
+                    </Link>
+                  </div>
+
+                  <div className="mt-9 flex items-center justify-between gap-4">
+                    <div
+                      aria-hidden="true"
+                      className="flex items-center gap-1.5"
+                    >
+                      {destinations.map((item, itemIndex) => {
+                        const isActive = activeDestination === itemIndex;
+                        return (
+                          <button
+                            key={item.slug}
+                            type="button"
+                            onClick={() => goToDestination(itemIndex)}
+                            aria-label={item.name[locale]}
+                            className={`h-1.5 rounded-full transition-all duration-300 ${
+                              isActive
+                                ? "w-6"
+                                : "w-1.5 bg-white/35 hover:bg-white/60"
+                            }`}
+                            style={
+                              isActive
+                                ? { backgroundColor: destination.accent }
+                                : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-2" aria-hidden="true">
+                      <button
+                        type="button"
+                        onClick={() => goToDestination(activeDestination - 1)}
+                        disabled={activeDestination === 0}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-mada-navy/60 text-xs text-white/80 transition hover:border-white/50 hover:text-white disabled:opacity-30"
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          className="h-3.5 w-3.5"
+                        >
+                          <path
+                            d="M10 3.5L5.5 8L10 12.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goToDestination(activeDestination + 1)}
+                        disabled={activeDestination === destinations.length - 1}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-mada-navy/60 text-xs text-white/80 transition hover:border-white/50 hover:text-white disabled:opacity-30"
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          className="h-3.5 w-3.5"
+                        >
+                          <path
+                            d="M6 3.5L10.5 8L6 12.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <section
+        ref={desktopRootRef}
+        dir={isArabic ? "rtl" : "ltr"}
+        aria-label={content.label}
+        className="relative hidden h-screen min-h-135 w-full overflow-hidden bg-mada-navy text-white md:block"
+      >
         <nav
           aria-label={content.label}
-          className={`absolute bottom-[calc(2rem+100lvh-100svh)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:flex-col md:gap-3.5 ${
-            isArabic ? "md:left-14 md:right-auto" : "md:right-14 md:left-auto"
+          className={`absolute top-1/2 z-30 flex -translate-y-1/2 flex-col gap-3.5 ${
+            isArabic ? "left-14 right-auto" : "right-14 left-auto"
           }`}
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 right-0 top-1/2 h-px bg-white/35 md:bottom-0 md:left-1/2 md:right-auto md:top-0 md:h-auto md:w-px md:-translate-x-1/2 md:translate-y-0"
+            className="pointer-events-none absolute bottom-0 left-1/2 right-auto top-0 h-auto w-px -translate-x-1/2 translate-y-0 bg-white/35"
           />
 
           {destinations.map((destination, index) => {
@@ -598,7 +602,7 @@ export function HomeHero({ locale }: HomeHeroProps) {
                 onClick={() => goToDestination(index)}
                 aria-label={`${destination.name[locale]} ${destination.number}`}
                 aria-current={isActive ? "step" : undefined}
-                className="group relative z-10 flex h-7 min-w-7 items-center justify-center outline-none md:h-6 md:min-w-6"
+                className="group relative z-10 flex h-6 min-w-6 items-center justify-center outline-none"
               >
                 <span
                   dir="ltr"
@@ -639,10 +643,12 @@ export function HomeHero({ locale }: HomeHeroProps) {
                     src={destination.image}
                     alt=""
                     fill
+                    unoptimized
                     sizes="100vw"
-                    priority={index === 0}
-                    loading={index === 0 ? undefined : "eager"}
-                    fetchPriority={index === 0 ? undefined : "low"}
+                    quality={85}
+                    priority
+                    loading="eager"
+                    decoding="sync"
                     className="object-cover object-center"
                   />
                 </div>
@@ -661,13 +667,13 @@ export function HomeHero({ locale }: HomeHeroProps) {
                   background: `radial-gradient(circle, ${destination.accent}44 0%, transparent 72%)`,
                 }}
               />
-              <div className="absolute inset-0 bg-mada-navy/25" />
-              <div className="absolute inset-0 bg-linear-to-b from-mada-navy/35 via-transparent to-mada-navy/85" />
+              <div className="absolute inset-0 bg-mada-navy/35" />
+              <div className="absolute inset-0 bg-linear-to-b from-mada-navy/40 via-transparent to-mada-navy/90" />
               <div
                 className={`absolute inset-0 ${
                   isArabic
-                    ? "bg-linear-to-l from-mada-navy/90 via-mada-navy/55 to-transparent"
-                    : "bg-linear-to-r from-mada-navy/90 via-mada-navy/55 to-transparent"
+                    ? "bg-linear-to-l from-mada-navy/95 via-mada-navy/65 to-transparent"
+                    : "bg-linear-to-r from-mada-navy/95 via-mada-navy/65 to-transparent"
                 }`}
               />
               <div className="scene-texture pointer-events-none absolute inset-x-0 inset-y-[-12%] opacity-[0.08] bg-[radial-gradient(#fff_0.6px,transparent_0.6px)] bg-size-[5px_5px]" />
