@@ -62,7 +62,7 @@ export const siteConfig: SiteConfig = {
   ],
 
   phone: { value: '+601121101176', pending: false },
-  email: { value: 'info@madatravel.com', pending: false },
+  email: { value: 'info@madatravelco.com', pending: false },
   b2bEmail: { value: 'partners@example.com', pending: true },
   address: {
     value: '',

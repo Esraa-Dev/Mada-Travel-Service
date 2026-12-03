@@ -4,16 +4,18 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
-    formats: ['image/avif', 'image/webp'],
-    // Home page photography is served from Unsplash; next/image resizes it per device.
-    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
+    formats: ['image/webp'],
   },
-  experimental: { optimizePackageImports: ['gsap'] },
+  experimental: {
+    optimizePackageImports: ['gsap'],
+  },
   async headers() {
     return [
       {
-        source: '/:path(brand|photos)/:file*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+        source: '/:path(brand|photos|hero)/:file*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
       },
       {
         source: '/:path*',
