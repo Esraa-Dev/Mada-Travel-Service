@@ -10,7 +10,7 @@ import { siteConfig } from '@/lib/content/site';
 import { LOCALES, localeHref, tr, type Locale } from '@/lib/i18n';
 import { pageMeta } from '@/lib/seo';
 import type { Metadata } from 'next';
-import { BaliOfferModal } from '@/components/home/BaliOfferModal';
+// import { BaliOfferModal } from '@/components/home/BaliOfferModal';
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
@@ -64,7 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   return (
     <>
       <HomeHero locale={locale} />
-      <BaliOfferModal locale={locale} />
+      {/* <BaliOfferModal locale={locale} /> */}
       <FeaturedTravelPackages lang={locale} items={featured} />
       {/* <TravelerTestimonials lang={locale} items={sampleTestimonials[locale]} samples={TESTIMONIALS_ARE_SAMPLES} /> */}
       <script
