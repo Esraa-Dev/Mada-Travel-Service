@@ -18,7 +18,7 @@ export const photos: Photo[] = [
   },
   {
     "id": "my-langkawi-beach",
-    "src": "/photos/my-langkawi-beach.webp",
+    "src": "/photos/th-beach.webp",
     "width": 1920,
     "height": 1080,
     "alt": {
