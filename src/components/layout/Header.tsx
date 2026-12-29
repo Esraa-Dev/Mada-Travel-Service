@@ -17,7 +17,7 @@ import { useGSAP } from "@gsap/react";
 import { Logo } from "@/components/ui/Logo";
 import { WaIcon } from "@/components/layout/WhatsAppDock";
 import { destinations } from "@/lib/content/destinations";
-import { siteConfig } from "@/lib/content/site";
+import { emit } from "@/lib/events";
 import {
   localeHref,
   switchLocalePath,
@@ -109,7 +109,10 @@ export function Header({ locale }: { locale: Locale }) {
       : pathname === base || pathname.startsWith(`${base}/`);
   };
 
-  const whatsappHref = `https://wa.me/${siteConfig.whatsapp[0].number}`;
+  const openWhatsApp = () => {
+    setMobileOpen(false);
+    emit("mada:wa");
+  };
 
   // Handles header scroll behavior:
   // detects scrolling, hides the header when scrolling down,
@@ -448,15 +451,12 @@ export function Header({ locale }: { locale: Locale }) {
             </div>
 
             {/* WhatsApp */}
-            <Link
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button type="button" onClick={openWhatsApp}
               aria-label={label("whatsapp")}
               className="grid size-9 place-items-center rounded-full bg-lagoon-500 text-aqua-ink transition-all duration-300 hover:scale-105 hover:bg-lagoon-400 sm:size-11"
             >
               <WaIcon className="size-4.5 sm:size-5" />
-            </Link>
+            </button>
 
             {/* Mobile Menu Toggle */}
             <button
@@ -620,15 +620,12 @@ export function Header({ locale }: { locale: Locale }) {
               >
                 {label("plan")}
               </BuildTripLink>
-              <Link
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button type="button" onClick={openWhatsApp}
                 className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-lagoon-500 px-5 py-3 text-sm font-semibold text-aqua-ink transition-colors hover:bg-lagoon-400"
               >
                 <WaIcon className="size-5" />
                 <span>{label("whatsapp")}</span>
-              </Link>
+              </button>
             </div>
           </aside>
         </div>

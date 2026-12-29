@@ -3,12 +3,27 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
-import { siteConfig } from '@/lib/content/site';
 import { cn } from '@/lib/cn';
 import { on } from '@/lib/events';
-import { tr, type Locale} from '@/lib/i18n';
+import { tr, type Locale } from '@/lib/i18n';
 import { ui } from '@/lib/ui';
 import { composeMessage, waLink, type RouteId } from '@/lib/whatsapp';
+
+const salesPhones = [
+  '+60 11-7079 1304',
+  '+60 18-226 1176',
+  '+60 18-252 1176',
+  '+60 11-6922 2247',
+  '+60 18-260 1176',
+];
+
+const salesNumbers = [
+  '601170791304',
+  '60182261176',
+  '60182521176',
+  '601169222247',
+  '60182601176',
+];
 
 export const WaIcon = ({ className = 'size-5' }: { className?: string }) => (
   <svg
@@ -21,7 +36,7 @@ export const WaIcon = ({ className = 'size-5' }: { className?: string }) => (
   </svg>
 );
 
-export function WhatsAppDock({ locale }: { locale: Locale}){
+export function WhatsAppDock({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState<{
@@ -44,7 +59,6 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
 
   useEffect(() => setOpen(false), [pathname]);
 
-  // Once per visit, the label slides out for a few seconds so the button introduces itself.
   useEffect(() => {
     let seen = false;
     try {
@@ -86,7 +100,6 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
 
   return (
     <>
-      {/* Floating WhatsApp button: pulse rings, a periodic gentle ring, and a label that slides out */}
       <div
         className="wa-dock fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-5 z-40 flex items-center gap-3 sm:bottom-6 sm:end-6"
         data-peek={peek && !open ? 'true' : undefined}
@@ -98,7 +111,6 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
           {tr(ui.wa.cta, locale)}
         </span>
         <span className="relative isolate grid">
-          {/* Ripples sit behind the button, so they never tint it or catch taps */}
           <span aria-hidden="true" className={cn('wa-fab-pulse', open && 'wa-still')} />
           <span aria-hidden="true" className={cn('wa-fab-pulse', open && 'wa-still')} />
           <button
@@ -124,19 +136,17 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
         </span>
       </div>
 
-      {/* Contact Panel */}
       {open && (
         <div
           id="wa-sheet"
           ref={panelRef}
           role="dialog"
           aria-modal="false"
-          aria-label={tr(ui.wa.choose, locale)}
+          aria-label={{ ar: 'تواصل مع فريق المبيعات', en: 'Contact sales', fr: 'Contacter notre équipe' }[locale]}
           dir={isArabic ? 'rtl' : 'ltr'}
           className="
-            fixed bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4.5rem)]
-            end-5 z-40 w-[min(23rem,calc(100vw-2.5rem))]
-            overflow-hidden rounded-2xl
+            fixed bottom-0 end-0 z-50 w-full max-h-[90dvh] overflow-y-auto
+            rounded-t-3xl pb-[env(safe-area-inset-bottom)] sm:w-[23rem] sm:rounded-3xl sm:max-h-[calc(100dvh-7rem)]
             border border-white/15 bg-ink-900/98
             text-white
             shadow-[0_24px_65px_rgba(3,25,52,0.42)]
@@ -144,7 +154,6 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
             sm:end-6 sm:bottom-[6.25rem]
           "
         >
-          {/* Panel Header */}
           <div className="border-b border-white/10 px-5 py-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -153,15 +162,11 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
                 </span>
 
                 <p className="mt-1 text-base font-semibold leading-snug text-white">
-                  {tr(ui.wa.choose, locale)}
+                  {{ ar: 'تواصل مع فريق المبيعات', en: 'Contact sales', fr: 'Contacter notre équipe' }[locale]}
                 </p>
 
                 <p className="mt-1 text-xs leading-relaxed text-white/70">
-                  {isArabic
-                    ? 'اختاري القسم المناسب للتواصل معنا'
-                    : locale === 'fr'
-                      ? 'Choisissez le service à contacter'
-                      : 'Choose the department you want to contact'}
+                  {{ ar: 'كل الأرقام لخدمتك في جميع الوجهات.', en: 'All numbers cover every destination.', fr: 'Tous les numéros couvrent toutes les destinations.' }[locale]}
                 </p>
               </div>
 
@@ -180,56 +185,42 @@ export function WhatsAppDock({ locale }: { locale: Locale}){
             </div>
           </div>
 
-          {/* Contact Options */}
-          <ul className="p-2">
-            {siteConfig.whatsapp.map((r) => (
-              <li key={r.id}>
-                <a
-                  href={waLink(r.id, messageFor(r.id))}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="
-                    group flex items-center gap-3.5 rounded-xl
-                    px-3 py-3 transition-colors duration-200
-                    hover:bg-white/[0.06]
-                  "
-                >
-                  <span
-                    className="
-                      grid size-10 shrink-0 place-items-center rounded-full
-                      bg-lagoon-500/15 text-lagoon-400
-                      transition-colors duration-200
-                      group-hover:bg-lagoon-400 group-hover:text-aqua-ink
-                    "
-                  >
-                    <WaIcon className="size-5" />
-                  </span>
+          <div className="p-4">
+            <a
+              className="flex items-center justify-center gap-2 rounded-full bg-lagoon-400 p-3 text-center font-semibold text-ink-900"
+              href={waLink(preset?.route ?? 'sales', messageFor(preset?.route ?? 'sales'))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WaIcon className="size-5" />
+              {{ ar: 'ابدأ محادثة على واتساب', en: 'Chat on WhatsApp', fr: 'Écrire sur WhatsApp' }[locale]}
+            </a>
+            {preset?.route !== 'b2b' && (
+              <>
+                <p className="py-3 text-center text-sm text-lagoon-100">
+                  {{ ar: 'أو اختر رقمًا للتواصل', en: 'Or choose a number', fr: 'Ou choisissez un numéro' }[locale]}
+                </p>
+                {salesPhones.map((phone, i) => {
+                  const message = messageFor(preset?.route ?? 'sales');
+                  const href = `https://wa.me/${salesNumbers[i]}?text=${encodeURIComponent(message)}`;
 
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-white transition-colors group-hover:text-lagoon-400">
-                      {tr(r.label, locale)}
-                    </span>
-
-                    <span className="mt-0.5 block text-xs text-white/65">
-                      {tr(r.responseTime, locale)}
-                    </span>
-                  </span>
-
-                  <ArrowUpRight
-                    size={16}
-                    className="shrink-0 text-white/35 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lagoon-400"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          {/* Pending Notice */}
-          {siteConfig.whatsapp.some((r) => r.pending) && (
-            <p className="mx-4 mb-4 rounded-xl border border-dashed border-gold-500/35 bg-gold-500/10 px-3 py-2 text-xs leading-relaxed text-gold-500">
-              {tr(ui.wa.pendingNumber, locale)}
-            </p>
-          )}
+                  return (
+                    <a
+                      key={phone}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={href}
+                      className="flex min-h-13 items-center justify-between border-t border-white/10 px-2 hover:bg-white/5"
+                    >
+                      <WaIcon className="size-6 text-lagoon-400" />
+                      <bdi dir="ltr" className="font-semibold">{phone}</bdi>
+                      <ArrowUpRight size={18} />
+                    </a>
+                  );
+                })}
+              </>
+            )}
+          </div>
         </div>
       )}
     </>

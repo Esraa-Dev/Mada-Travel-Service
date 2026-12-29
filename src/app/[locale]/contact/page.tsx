@@ -3,11 +3,28 @@ import { Suspense } from 'react';
 import { Clock, Mail, MessageCircle, Phone } from 'lucide-react';
 import { ContactForm } from '@/components/forms/ContactForm';
 import { InternalHero } from '@/components/ui/InternalHero';
+import { waLink } from '@/lib/whatsapp';
 import { WaButton } from '@/components/ui/WaButton';
 import { siteConfig } from '@/lib/content/site';
-import { localeHref, tr, type Locale } from '@/lib/i18n';
+import { tr, type Locale } from '@/lib/i18n';
 import { pageMeta } from '@/lib/seo';
 import { ui } from '@/lib/ui';
+
+const salesPhones = [
+  '+60 11-7079 1304',
+  '+60 18-226 1176',
+  '+60 18-252 1176',
+  '+60 11-6922 2247',
+  '+60 18-260 1176',
+];
+
+const salesNumbers = [
+  '601170791304',
+  '60182261176',
+  '60182521176',
+  '601169222247',
+  '60182601176',
+];
 
 const copy = {
   ar: {
@@ -15,11 +32,11 @@ const copy = {
     metaDescription: 'تواصل مع مدى للسياحة والسفر عبر واتساب أو الهاتف أو البريد الإلكتروني. رد فوري على أسئلة الباقات والأسعار، وبرامج مخصصة خلال 24 ساعة.',
     eyebrow: 'تواصل معنا',
     title: 'نحن على بُعد',
-    accent: 'رسالة واحدة.',
+    accent: 'رسالة واحـــدة.',
     lede: 'واتساب هو أسرع طريق للوصول إلينا. اختر القسم المناسب، أو أرسل تفاصيل رحلتك وسيتواصل معك فريق مدى.',
     cta: 'خيارات التواصل',
     desks: 'تواصل مباشر عبر واتساب',
-    desksHint: 'اختر القسم المناسب لسؤالك',
+    desksHint: 'كل أرقام المبيعات تخدم جميع الوجهات',
     details: 'بيانات التواصل',
     phone: 'الهاتف',
     email: 'البريد الإلكتروني',
@@ -40,7 +57,7 @@ const copy = {
     lede: 'WhatsApp is the fastest way to reach us. Choose the right desk, or send your trip details and our team will get back to you.',
     cta: 'Contact options',
     desks: 'Talk to us on WhatsApp',
-    desksHint: 'Choose the desk that fits your question',
+    desksHint: 'All sales numbers cover every destination',
     details: 'Contact details',
     phone: 'Phone',
     email: 'Email',
@@ -61,7 +78,7 @@ const copy = {
     lede: 'WhatsApp est le moyen le plus rapide de nous joindre. Choisissez le bon service, ou envoyez-nous les détails de votre voyage : notre équipe vous répondra.',
     cta: 'Nous contacter',
     desks: 'Écrivez-nous sur WhatsApp',
-    desksHint: 'Choisissez le service qui correspond à votre demande',
+    desksHint: 'Tous les numéros de vente couvrent toutes les destinations',
     details: 'Coordonnées',
     phone: 'Téléphone',
     email: 'E-mail',
@@ -105,11 +122,11 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const t = copy[locale];
   const phone = siteConfig.phone.value;
-  const whatsappDigits = siteConfig.whatsapp[0].number;
+  const greetingText = tr(ui.wa.greeting, locale);
 
   // Only confirmed channels are listed. No partner email and no office address until they are confirmed.
   const details = [
-    { key: 'whatsapp', label: t.whatsapp, value: `+${whatsappDigits}`, href: `https://wa.me/${whatsappDigits}`, icon: MessageCircle, ltr: true, external: true },
+    { key: 'whatsapp', label: t.whatsapp, value: t.desks, href: waLink('sales', greetingText), icon: MessageCircle, ltr: true, external: true },
     !siteConfig.phone.pending && { key: 'phone', label: t.phone, value: phone, href: `tel:${phone.replace(/\s+/g, '')}`, icon: Phone, ltr: true, external: false },
     !siteConfig.email.pending && { key: 'email', label: t.email, value: siteConfig.email.value, href: `mailto:${siteConfig.email.value}`, icon: Mail, ltr: true, external: false },
     { key: 'hours', label: t.hours, value: t.hoursValue, href: null, icon: Clock, ltr: false, external: false },
@@ -132,33 +149,30 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         mirror={locale !== 'ar'}
         action={{ href: '#contact-content', label: t.cta }}
       />
-      
+
       <section id="contact-content" className="scroll-mt-24 py-16 md:py-24">
         <div className="shell grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="space-y-8 lg:col-span-6">
             <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
               <div className="border-b border-line pb-5">
-                <h2 className="meta text-cyan-deep">{t.desks}</h2>
+                <h2 id="sales" className="meta scroll-mt-32 text-cyan-deep">{t.desks}</h2>
                 <p className="mt-1 text-sm text-slate">{t.desksHint}</p>
               </div>
               <ul className="mt-5 divide-y divide-line">
-                {siteConfig.whatsapp.map((desk) => (
-                  <li key={desk.id} className="flex flex-col justify-between gap-4 py-5 first:pt-2 last:pb-1 sm:flex-row sm:items-center">
-                    <div className="space-y-1">
-                      <p className="text-lg font-bold text-mada-navy sm:text-xl">{tr(desk.label, locale)}</p>
-                      <p className="text-sm font-medium text-cyan-deep">{tr(desk.responseTime, locale)}</p>
-                    </div>
-                    <WaButton
-                      locale={locale}
-                      route={desk.id}
-                      variant="outline"
-                      heading={tr(ui.wa.greeting, locale)}
-                      className="h-11 shrink-0 rounded-full px-5 text-sm"
+                {salesPhones.map((salesPhone, index) => (
+                  <li key={salesPhone}>
+                    <a
+                      href={`https://wa.me/${salesNumbers[index]}?text=${encodeURIComponent(greetingText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-14 items-center justify-between gap-2 font-semibold text-mada-navy hover:text-cyan-deep"
                     >
-                      {tr(ui.wa.short, locale)}
-                    </WaButton>
+                      <bdi dir="ltr">{salesPhone}</bdi>
+                      <span className="text-sm text-cyan-deep">{tr(ui.wa.short, locale)}</span>
+                    </a>
                   </li>
                 ))}
+           
               </ul>
             </div>
 

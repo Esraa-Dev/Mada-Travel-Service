@@ -20,46 +20,41 @@ export type TravelerTestimonial = {
 type TravelerTestimonialsProps = {
   lang: Lang;
   items: TravelerTestimonial[];
-  /** Shows a visible "sample content" notice. Set to false once real, consented reviews are used. */
-  samples?: boolean;
 };
 
 const AUTO_ADVANCE_MS = 6000;
 
 const copy = {
   ar: {
-    eyebrow: "من دفاتر الرحلات",
+    eyebrow: "آراء عملائنا",
     title: "لحظات تبقى",
     accent: "بعد الرحلة.",
     description:
-      "لكل رحلة حكاية مختلفة، وتفاصيل تبقى حاضرة مع المسافر بعد العودة.",
+      "تجارب مسافرين اختاروا مدى لتنظيم رحلاتهم في ماليزيا وجنوب شرق آسيا.",
     journey: "الوجهة",
-    section: "قصص المسافرين",
-    sample: "نماذج توضيحية مؤقتة، وستحل محلها آراء عملائنا الحقيقية قريباً.",
+    section: "آراء العملاء",
     prev: "السابق",
     next: "التالي",
   },
   en: {
-    eyebrow: "Notes from the journey",
+    eyebrow: "Client reviews",
     title: "Moments that stay",
     accent: "long after.",
     description:
-      "Every journey leaves a different story and details that stay with travelers long after return.",
+      "Experiences from travelers who chose MADA to organize their trips across Malaysia and Southeast Asia.",
     journey: "Destination",
-    section: "Traveler stories",
-    sample: "Temporary sample text. Real reviews from our customers will replace it soon.",
+    section: "Client testimonials",
     prev: "Previous",
     next: "Next",
   },
   fr: {
-    eyebrow: "Carnets de voyage",
+    eyebrow: "Avis de nos clients",
     title: "Des moments qui restent",
     accent: "bien après.",
     description:
-      "Chaque voyage laisse une histoire différente et des souvenirs qui restent bien après le retour.",
+      "Les retours des voyageurs qui ont fait confiance à MADA pour organiser leur séjour en Asie du Sud-Est.",
     journey: "Destination",
-    section: "Récits de voyageurs",
-    sample: "Textes d’exemple temporaires, bientôt remplacés par de vrais avis de nos clients.",
+    section: "Avis clients",
     prev: "Précédent",
     next: "Suivant",
   },
@@ -72,7 +67,6 @@ const copy = {
     description: string;
     journey: string;
     section: string;
-    sample: string;
     prev: string;
     next: string;
   }
@@ -87,7 +81,6 @@ const QUOTES: Record<Lang, [string, string]> = {
 export default function TravelerTestimonials({
   lang,
   items,
-  samples = false,
 }: TravelerTestimonialsProps) {
   const rootRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -270,12 +263,6 @@ export default function TravelerTestimonials({
           <p className="mt-4 max-w-[54ch] text-sm leading-relaxed text-slate md:text-base">
             {t.description}
           </p>
-          {samples && (
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-dashed border-gold-deep/40 bg-white px-4 py-1.5 text-xs font-medium text-gold-deep">
-              <span className="size-1.5 rounded-full bg-mada-gold" aria-hidden="true" />
-              {t.sample}
-            </p>
-          )}
         </header>
 
         <div
@@ -346,7 +333,7 @@ export default function TravelerTestimonials({
                         />
                       ) : (
                         <span className="flex size-full items-center justify-center text-xl font-semibold text-mada-navy">
-                          {samples ? idx + 1 : item.author.charAt(0)}
+                          {item.author.charAt(0)}
                         </span>
                       )}
                     </div>

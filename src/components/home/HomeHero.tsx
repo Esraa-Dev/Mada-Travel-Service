@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -170,7 +170,7 @@ const copy: Record<
 
 export function HomeHero({ locale }: HomeHeroProps) {
   const desktopRootRef = useRef<HTMLElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const destinationTriggerRef = useRef<ScrollTrigger | null>(null);
   const lastIndexRef = useRef<number>(0);
@@ -183,14 +183,6 @@ export function HomeHero({ locale }: HomeHeroProps) {
   const arabicFont = isArabic
     ? { fontFamily: "var(--font-plex-arabic)" }
     : undefined;
-
-  useEffect(() => {
-    destinations.forEach((destination) => {
-      const img = new window.Image();
-      img.decoding = "async";
-      img.src = destination.image;
-    });
-  }, []);
 
   const goToDestination = (index: number) => {
     const clamped = Math.max(0, Math.min(destinations.length - 1, index));
@@ -214,7 +206,9 @@ export function HomeHero({ locale }: HomeHeroProps) {
     const trigger = destinationTriggerRef.current;
     if (!trigger) return;
 
-    const target = trigger.labelToScroll(`destination-${clamped}`);
+    const target =
+      trigger.start +
+      ((trigger.end - trigger.start) * clamped) / (destinations.length - 1);
     window.scrollTo({
       top: target,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -239,12 +233,9 @@ export function HomeHero({ locale }: HomeHeroProps) {
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = desktopRootRef.current;
     if (!root) return;
-
-    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-    if (!isDesktop) return;
 
     registerGsap();
     gsap.registerPlugin(ScrollTrigger, Observer, ScrollToPlugin);
@@ -252,21 +243,10 @@ export function HomeHero({ locale }: HomeHeroProps) {
 
     const motion = !prefersReducedMotion();
 
-    const context = gsap.context(() => {
+    const media = gsap.matchMedia();
+    media.add("(min-width: 768px)", () => {
       const scenes = gsap.utils.toArray<HTMLElement>(".destination-scene");
       if (scenes.length < 2) return;
-
-      const images = scenes
-        .map((scene) => scene.querySelector<HTMLElement>(".scene-image"))
-        .filter((image): image is HTMLElement => image !== null);
-
-      const contents = scenes
-        .map((scene) => scene.querySelector<HTMLElement>(".scene-content"))
-        .filter((item): item is HTMLElement => item !== null);
-
-      if (images.length !== scenes.length || contents.length !== scenes.length) {
-        return;
-      }
 
       const applyActiveScene = (targetIndex: number) => {
         if (lastIndexRef.current === targetIndex) return;
@@ -297,97 +277,43 @@ export function HomeHero({ locale }: HomeHeroProps) {
 
       const total = scenes.length - 1;
 
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          id: "mada-destination-scroll",
-          trigger: root,
-          pin: true,
-          pinSpacing: true,
-          start: "top top",
-          end: () => `+=${root.offsetHeight * total}`,
-          scrub: 0.15,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onRefresh: (self) => {
-            const idx =
-              self.progress <= 0.001
-                ? 0
-                : Math.min(
-                    scenes.length - 1,
-                    Math.max(0, Math.round(self.progress * total))
-                  );
-            applyActiveScene(idx);
-          },
-          onUpdate: (self) => {
-            const nextIndex = Math.min(
-              scenes.length - 1,
-              Math.max(0, Math.round(self.progress * total))
-            );
-            applyActiveScene(nextIndex);
-          },
-          snap: !motion
-            ? undefined
-            : {
-                snapTo: (value) => {
-                  if (total <= 0) return 0;
-                  const nearestIndex = Math.round(value * total);
-                  return nearestIndex / total;
-                },
-                directional: false,
-                duration: { min: 0.12, max: 0.25 },
-                delay: 0,
-                ease: "power2.out",
+      const syncScene = (trigger: ScrollTrigger) =>
+        applyActiveScene(Math.round(trigger.progress * total));
+
+      destinationTriggerRef.current = ScrollTrigger.create({
+        id: "mada-destination-scroll",
+        trigger: root,
+        pin: true,
+        start: "top top",
+        end: () => `+=${root.offsetHeight * total}`,
+        anticipatePin: 1,
+        onRefresh: syncScene,
+        onUpdate: syncScene,
+        snap: !motion
+          ? undefined
+          : {
+              snapTo: (value) => {
+                if (total <= 0) return 0;
+                const nearestIndex = Math.round(value * total);
+                return nearestIndex / total;
               },
-        },
+              directional: false,
+              duration: { min: 0.12, max: 0.25 },
+              delay: 0,
+              ease: "power2.out",
+            },
       });
-
-      destinationTriggerRef.current = timeline.scrollTrigger ?? null;
-      timeline.addLabel("destination-0", 0);
-
-      for (let i = 1; i < scenes.length; i++) {
-        timeline.addLabel(`destination-${i}`, i / total);
-      }
-
-      const wrap = wrapRef.current;
-      if (motion && wrap) {
-        const exit = {
-          trigger: wrap,
-          start: "bottom bottom",
-          end: "bottom top",
-          scrub: true,
-          invalidateOnRefresh: true,
-        };
-        gsap.to(root.querySelectorAll(".scene-image-depth"), {
-          y: () => window.innerHeight * 0.25,
-          scale: 1.025,
-          ease: "none",
-          scrollTrigger: exit,
-        });
-        gsap.fromTo(
-          root.querySelectorAll(".scene-stage"),
-          { y: 0, opacity: 1 },
-          {
-            y: () => -window.innerHeight * 0.1,
-            opacity: 0.2,
-            ease: "none",
-            immediateRender: false,
-            scrollTrigger: exit,
-          }
-        );
-      }
-
       queueRefresh();
+      return () => {
+        destinationTriggerRef.current = null;
+      };
     }, root);
 
-    return () => {
-      destinationTriggerRef.current?.kill(true);
-      destinationTriggerRef.current = null;
-      context.revert();
-    };
+    return () => media.revert();
   }, [isArabic]);
 
   return (
-    <div ref={wrapRef} className="relative w-full bg-mada-navy">
+    <div className="relative w-full bg-mada-navy">
       <h1 className="sr-only">{content.title}</h1>
 
       <div
@@ -420,12 +346,11 @@ export function HomeHero({ locale }: HomeHeroProps) {
                     quality={90}
                     priority
                     loading="eager"
-                    decoding="sync"
+                    decoding="async"
                     className="object-cover object-center"
                   />
                 </div>
 
-                {/* تغميق درجة إضافية ليظهر النص الأبيض بوضوح كامل فوق الصور الفاتحة */}
                 <div className="pointer-events-none absolute inset-0 bg-mada-navy/55" />
                 <div
                   className={`pointer-events-none absolute inset-0 ${
@@ -648,7 +573,7 @@ export function HomeHero({ locale }: HomeHeroProps) {
                     quality={85}
                     priority
                     loading="eager"
-                    decoding="sync"
+                    decoding="async"
                     className="object-cover object-center"
                   />
                 </div>
